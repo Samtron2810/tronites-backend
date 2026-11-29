@@ -2,6 +2,7 @@ import express from "express";
 import protect from "../middleware/authMiddleware.js";
 import requireModerator from "../middleware/requireModerator.js";
 import requirePermission from "../middleware/requirePermission.js";
+import requireFeature from "../middleware/requireFeature.js";
 import { validate } from "../utils/validators.js";
 import {
   submitVerificationRequestSchema,
@@ -30,7 +31,13 @@ router.get("/mine", protect, listMyVerificationRequestsHandler);
 router.get("/eligibility", protect, checkEligibilityHandler);
 
 // Payment (business badge)
-router.post("/payment/initiate", protect, initiatePaymentHandler);
+// Only starting a NEW badge payment is switchable; verify stays open.
+router.post(
+  "/payment/initiate",
+  protect,
+  requireFeature("badges"),
+  initiatePaymentHandler,
+);
 router.get("/payment/verify/:reference", protect, verifyPaymentHandler);
 
 // Submit application

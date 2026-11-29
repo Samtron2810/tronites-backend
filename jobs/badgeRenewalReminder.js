@@ -2,12 +2,16 @@ import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import { emitToUser } from "../socket/socket.js";
 import { pushForNotification } from "../services/pushService.js";
+import { isFeatureEnabled } from "../services/featureFlagService.js";
 
 // Runs once daily. Finds creator badges expiring within 14 days and
 // sends a push + in-app notification if one hasn't been sent already
 // in the last 12 hours for the same badge.
 export const runBadgeRenewalReminder = async () => {
   try {
+    // Nothing to renew while paid badges are off (expiry is frozen).
+    if (!(await isFeatureEnabled("badges"))) return;
+
     const now = new Date();
     const in14Days = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
     const cooldownSince = new Date(now.getTime() - 12 * 60 * 60 * 1000);

@@ -609,6 +609,10 @@ export const grantVerificationSchema = z.object({
 // `type` comes from the route param (DELETE /verification/:type), not the
 // body — validated inline in the controller against VERIFICATION_TYPES.
 // This schema only covers the optional body payload.
+export const updateFeatureSchema = z.object({
+  enabled: z.boolean({ message: "enabled must be true or false." }),
+});
+
 export const revokeVerificationSchema = z.object({
   reason: z.string().trim().max(500).optional().default(""),
 });

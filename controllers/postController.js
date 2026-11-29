@@ -54,6 +54,7 @@ import {
   getEditWindowMs,
   POST_EDIT_COOLDOWN_MS,
 } from "../utils/tierLimits.js";
+import { isFeatureEnabled } from "../services/featureFlagService.js";
 import {
   hasLiked,
   getLikedPostIds,
@@ -125,6 +126,19 @@ export const createPost = async (req, res) => {
       return res.status(403).json({
         message: "Subscribers-only posts require a creator account.",
         code: "SUBSCRIBERS_ONLY_UNAVAILABLE",
+      });
+    }
+
+    // New subscriber-only posts are blocked while subscriptions are switched
+    // off (existing ones stay readable by still-active subscribers).
+    if (
+      privacy === POST_PRIVACY.SUBSCRIBERS &&
+      !(await isFeatureEnabled("subscriptions"))
+    ) {
+      return res.status(403).json({
+        message: "Subscriber-only posts are currently unavailable.",
+        code: "FEATURE_DISABLED",
+        feature: "subscriptions",
       });
     }
 
@@ -399,6 +413,19 @@ export const createVideoPost = async (req, res) => {
       return res.status(403).json({
         message: "Subscribers-only posts require a creator account.",
         code: "SUBSCRIBERS_ONLY_UNAVAILABLE",
+      });
+    }
+
+    // New subscriber-only posts are blocked while subscriptions are switched
+    // off (existing ones stay readable by still-active subscribers).
+    if (
+      privacy === POST_PRIVACY.SUBSCRIBERS &&
+      !(await isFeatureEnabled("subscriptions"))
+    ) {
+      return res.status(403).json({
+        message: "Subscriber-only posts are currently unavailable.",
+        code: "FEATURE_DISABLED",
+        feature: "subscriptions",
       });
     }
 
@@ -2665,6 +2692,19 @@ export const setPostPrivacy = async (req, res) => {
       return res.status(403).json({
         message: "Subscribers-only posts require a creator account.",
         code: "SUBSCRIBERS_ONLY_UNAVAILABLE",
+      });
+    }
+
+    // New subscriber-only posts are blocked while subscriptions are switched
+    // off (existing ones stay readable by still-active subscribers).
+    if (
+      privacy === POST_PRIVACY.SUBSCRIBERS &&
+      !(await isFeatureEnabled("subscriptions"))
+    ) {
+      return res.status(403).json({
+        message: "Subscriber-only posts are currently unavailable.",
+        code: "FEATURE_DISABLED",
+        feature: "subscriptions",
       });
     }
 

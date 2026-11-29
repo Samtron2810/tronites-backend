@@ -1,6 +1,7 @@
 import User from "../models/User.js";
 import Notification from "../models/Notification.js";
 import { emitToUser } from "../socket/socket.js";
+import { isFeatureEnabled } from "../services/featureFlagService.js";
 
 // Phase 5 — nightly badge expiry sweep.
 // Finds users with at least one verification whose expiresAt has passed,
@@ -49,6 +50,28 @@ const fireExpiredNotification = async (userId, expiredTypes) => {
 export const expireVerifications = async () => {
   try {
     const now = new Date();
+
+    // Paid badges switched off: nobody can renew, so FREEZE expiry instead
+    // of stripping badges. Anything expiring within 2 days is pushed out 30
+    // days on each daily run, so holders keep their badge and perks.
+    if (!(await isFeatureEnabled("badges"))) {
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const horizon = new Date(now.getTime() + 2 * DAY_MS);
+      const frozen = await User.updateMany(
+        { "verifications.expiresAt": { $lte: horizon } },
+        {
+          $set: {
+            "verifications.$[v].expiresAt": new Date(now.getTime() + 30 * DAY_MS),
+          },
+        },
+        { arrayFilters: [{ "v.expiresAt": { $lte: horizon } }] },
+      );
+      return {
+        usersUpdated: frozen.modifiedCount || 0,
+        badgesExpired: 0,
+        frozen: true,
+      };
+    }
 
     // Only users who have at least one expired entry — index hit only.
     const affected = await User.find({

@@ -16,6 +16,7 @@ import {
   grantVerificationSchema,
   revokeVerificationSchema,
   shadowRankSchema,
+  updateFeatureSchema,
 } from "../utils/validators.js";
 import {
   listUsersForAdmin,
@@ -40,6 +41,11 @@ import {
   deleteModeratorNoteHandler,
   getUserCaseHistoryHandler,
 } from "../controllers/moderatorNoteController.js";
+
+import {
+  getAdminFeatures,
+  updateFeature,
+} from "../controllers/featureController.js";
 
 import {
   listPayouts,
@@ -220,5 +226,16 @@ router.get("/payouts", protect, requireAdmin, listPayouts);
 router.post("/payouts/:id/approve", protect, requireAdmin, approvePayout);
 router.post("/payouts/:id/reject", protect, requireAdmin, rejectPayout);
 router.post("/payouts/:id/sync", protect, requireAdmin, syncPayout);
+
+// Payment-feature switches — admin only. Every toggle is audit-logged and
+// pushed live to connected clients (see controllers/featureController.js).
+router.get("/features", protect, requireAdmin, getAdminFeatures);
+router.put(
+  "/features/:key",
+  protect,
+  requireAdmin,
+  validate(updateFeatureSchema),
+  updateFeature,
+);
 
 export default router;

@@ -51,9 +51,11 @@ export const AUDIT_ACTIONS = [
   // Creator payouts (controllers/adminPayoutController.js).
   "creator_payout_approved",
   "creator_payout_rejected",
+  // Admin flipped a payment-feature switch (controllers/featureController.js).
+  "feature_flag_changed",
 ];
 
-const AUDIT_TARGET_TYPES = ["user", "post", "comment", "message", "report", "campaign"];
+const AUDIT_TARGET_TYPES = ["user", "post", "comment", "message", "report", "campaign", "setting"];
 
 const auditLogSchema = new mongoose.Schema(
   {

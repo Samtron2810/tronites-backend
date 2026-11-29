@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from "../services/featureFlagService.js";
 import crypto from "crypto";
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -1012,8 +1013,19 @@ export const getMediaKit = async (req, res) => {
     if (!mediaKitData)
       return res.status(404).json({ message: "Creator not found." });
 
+    // The kit is cached per creator; monetization fields are stripped per
+    // request so toggling subscriptions takes effect immediately.
+    let mediaKit = mediaKitData;
+    if (!(await isFeatureEnabled("subscriptions"))) {
+      mediaKit = {
+        ...mediaKitData,
+        reach: { ...mediaKitData.reach, activeSubscribers: undefined },
+        subscriptionPlan: null,
+      };
+    }
+
     res.status(200).json({
-      mediaKit: mediaKitData,
+      mediaKit,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

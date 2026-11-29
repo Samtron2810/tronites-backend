@@ -2,6 +2,7 @@ import express from "express";
 import protect from "../middleware/authMiddleware.js";
 import requireModerator from "../middleware/requireModerator.js";
 import requirePermission from "../middleware/requirePermission.js";
+import requireFeature from "../middleware/requireFeature.js";
 import { validate } from "../utils/validators.js";
 import {
   promotePostSchema,
@@ -29,7 +30,9 @@ import {
 // fall through to a post :id.
 const router = express.Router();
 
-router.get("/fees", protect, getPromotionFees);
+// Paid self-serve flow is switchable; admin comps (/admin/*), verify,
+// cancel and impression tracking stay open.
+router.get("/fees", protect, requireFeature("promotions"), getPromotionFees);
 // Moderator/admin promotions-management list — literal /admin/all, must sit
 // above /admin/:postId (POST) is fine since methods differ, but keep it
 // grouped with the other /admin/* routes below for readability.
@@ -41,7 +44,13 @@ router.get(
   adminListPromotions,
 );
 router.get("/my-promotions", protect, getMyPromotions);
-router.post("/initiate", protect, validate(promotePostSchema), initiatePromotion);
+router.post(
+  "/initiate",
+  protect,
+  requireFeature("promotions"),
+  validate(promotePostSchema),
+  initiatePromotion,
+);
 router.get("/verify/:reference", protect, verifyPromotion);
 // Clears a stuck promotionReference after a failed/abandoned payment so the
 // user can retry. Owner-only; rejected if the post is already promoted.

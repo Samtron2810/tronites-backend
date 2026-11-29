@@ -16,6 +16,7 @@ import Notification from "../models/Notification.js";
 import User from "../models/User.js";
 import { emitToUser } from "../socket/socket.js";
 import { invalidateCache } from "../utils/redis.js";
+import { isFeatureEnabled } from "../services/featureFlagService.js";
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY;
 
@@ -59,6 +60,24 @@ const chargeAuthorization = async ({ authCode, email, amountKobo, reference, met
 };
 
 export const renewCreatorSubscriptions = async () => {
+  // Subscriptions switched off: never charge. Let every subscription run
+  // out its paid period and flip to "expired" silently (no failure
+  // notifications) — access ends naturally at currentPeriodEnd.
+  if (!(await isFeatureEnabled("subscriptions"))) {
+    try {
+      await CreatorSubscription.updateMany(
+        {
+          status: { $in: ["active", "cancelled", "failed"] },
+          currentPeriodEnd: { $lt: new Date() },
+        },
+        { $set: { status: "expired" } },
+      );
+    } catch (err) {
+      console.error("[renewCreatorSubscriptions] silent lapse failed:", err.message);
+    }
+    return;
+  }
+
   if (!PAYSTACK_SECRET) {
     console.warn("[renewCreatorSubscriptions] PAYSTACK_SECRET_KEY not set — skipping.");
     return;

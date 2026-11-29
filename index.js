@@ -26,6 +26,7 @@ import searchRoutes from "./routes/searchRoutes.js";
 import webhookRoutes from "./routes/webhookRoutes.js";
 import pushRoutes from "./routes/pushRoutes.js";
 import publicRoutes from "./routes/publicRoutes.js";
+import featureRoutes from "./routes/featureRoutes.js";
 import sitemapRoutes from "./routes/sitemapRoutes.js";
 import {
   app,
@@ -130,6 +131,7 @@ app.use("/api/posts", postRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/public", publicRoutes);
+app.use("/api/features", featureRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/reports", reportRoutes);
